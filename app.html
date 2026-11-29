@@ -20,12 +20,24 @@
       --muted: #94a3b8;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
     body {
       background: var(--bg-main);
       color: var(--text);
       min-height: 100vh;
       padding-bottom: 84px;
+    }
+
+    button, .btn, .nav-btn, .btn-logout {
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
     }
 
     .topbar {
@@ -356,28 +368,33 @@
     }
 
     async function initApp() {
-      const { data: { session }, error: sessErr } = await supabaseClient.auth.getSession();
-      if (sessErr || !session) {
-        window.location.href = "index.html";
-        return;
-      }
-      currentUser = session.user;
+      try {
+        const { data: { session }, error: sessErr } = await supabaseClient.auth.getSession();
+        if (sessErr || !session) {
+          window.location.href = "index.html";
+          return;
+        }
+        currentUser = session.user;
 
-      const { data: profil, error } = await supabaseClient
-        .from("profils")
-        .select("*")
-        .eq("id", currentUser.id)
-        .single();
+        const { data: profil, error } = await supabaseClient
+          .from("profils")
+          .select("*")
+          .eq("id", currentUser.id)
+          .single();
 
-      if (error || !profil) {
+        if (error || !profil) {
+          document.getElementById("welcomeUser").textContent =
+            "Profil non chargé : " + (error ? error.message : "fiche introuvable");
+          return;
+        }
+
+        currentProfile = profil;
+        renderProfile();
+        await Promise.all([loadTasks(), loadTransactions()]);
+      } catch (err) {
         document.getElementById("welcomeUser").textContent =
-          "Profil non chargé : " + (error ? error.message : "fiche introuvable");
-        return;
+          "Erreur de connexion : " + (err.message || err);
       }
-
-      currentProfile = profil;
-      renderProfile();
-      await Promise.all([loadTasks(), loadTransactions()]);
     }
 
     function renderProfile() {
@@ -433,7 +450,7 @@
     async function claimTask(taskId, reward, title, btnEl) {
       const fb = document.getElementById("taskFeedback");
       if (!currentUser || !currentProfile) {
-        fb.textContent = "Erreur : profil non chargé, actualisez la page.";
+        fb.textContent = "Profil en cours de chargement, patientez ou actualisez.";
         return;
       }
 
@@ -549,13 +566,4 @@
       const fb = document.getElementById("withdrawFeedback");
       const btn = document.getElementById("btnWithdraw");
       const pays = document.getElementById("wPays").value;
-      const operateur = document.getElementById("wOperateur").value;
-      const numero = document.getElementById("wNumero").value.trim();
-      const montant = Number(document.getElementById("wMontant").value);
-
-      if (!currentUser || !currentProfile) {
-        fb.textContent = "Erreur : profil non chargé, actualisez la page.";
-        return;
-      }
-      if (montant < 1000) {
-        fb.textContent = "Le retrait minimu
+    
