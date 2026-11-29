@@ -199,16 +199,15 @@
       <div class="brand-badge">💎</div>
       <span>IZIANO</span>
     </div>
-    <button class="btn-logout" onclick="logout()">Déconnexion</button>
+    <button class="btn-logout" id="btnLogout">Déconnexion</button>
   </header>
 
   <main class="wrap">
-    <!-- ONGLET 1 : ACCUEIL -->
     <section id="tab-accueil">
       <div class="card wallet-card">
         <div class="wallet-label">SOLDE DISPONIBLE</div>
         <div class="wallet-amount" id="soldeDisplay">0 FCFA</div>
-        <div class="wallet-sub" id="welcomeUser">Bienvenue sur IZIANO</div>
+        <div class="wallet-sub" id="welcomeUser">Chargement du profil...</div>
         <div class="grid-2">
           <div class="stat-box">
             <small>Total gagné</small>
@@ -227,7 +226,6 @@
       </div>
     </section>
 
-    <!-- ONGLET 2 : GAGNER -->
     <section id="tab-gagner" class="hidden">
       <div class="card">
         <h2>Micro-tâches du jour</h2>
@@ -239,7 +237,6 @@
       </div>
     </section>
 
-    <!-- ONGLET 3 : TOP -->
     <section id="tab-top" class="hidden">
       <div class="card">
         <h2>Classement Top Membres 🏆</h2>
@@ -250,7 +247,6 @@
       </div>
     </section>
 
-    <!-- ONGLET 4 : INVITER -->
     <section id="tab-inviter" class="hidden">
       <div class="card">
         <h2>Inviter & Gagner 🎁</h2>
@@ -258,12 +254,11 @@
           Partagez votre lien ou votre code d'invitation avec vos amis. Chaque inscription avec votre code renforce votre communauté IZIANO.
         </p>
         <div class="ref-box" id="refLinkBox">Chargement du lien...</div>
-        <button class="btn btn-full" onclick="copyRefLink()">Copier mon lien d'invitation</button>
+        <button class="btn btn-full" id="btnCopyRef">Copier mon lien d'invitation</button>
         <div class="feedback" id="refFeedback"></div>
       </div>
     </section>
 
-    <!-- ONGLET 5 : RETRAIT -->
     <section id="tab-retrait" class="hidden">
       <div class="card">
         <h2>Retrait Mobile Money 💸</h2>
@@ -309,19 +304,19 @@
   </main>
 
   <nav class="bottom-nav">
-    <button class="nav-btn active" data-tab="accueil" onclick="switchTab('accueil', this)">
+    <button class="nav-btn active" data-tab="accueil">
       <span class="ico">🏠</span><span>Accueil</span>
     </button>
-    <button class="nav-btn" data-tab="gagner" onclick="switchTab('gagner', this)">
+    <button class="nav-btn" data-tab="gagner">
       <span class="ico">⚡</span><span>Gagner</span>
     </button>
-    <button class="nav-btn" data-tab="top" onclick="switchTab('top', this)">
+    <button class="nav-btn" data-tab="top">
       <span class="ico">🏆</span><span>Top</span>
     </button>
-    <button class="nav-btn" data-tab="inviter" onclick="switchTab('inviter', this)">
+    <button class="nav-btn" data-tab="inviter">
       <span class="ico">🤝</span><span>Inviter</span>
     </button>
-    <button class="nav-btn" data-tab="retrait" onclick="switchTab('retrait', this)">
+    <button class="nav-btn" data-tab="retrait">
       <span class="ico">💳</span><span>Retrait</span>
     </button>
   </nav>
@@ -329,7 +324,7 @@
   <script>
     const SUPABASE_URL = "https://bjgaimlgmyzwnsbzqhaf.supabase.co";
     const SUPABASE_KEY = "sb_publishable_19754B462wTae2SpN72ftQ_iV12nFIx";
-    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     const TASKS = [
       { id: "task_1", title: "Découvrir l'offre IZIANO", desc: "Consultez les conditions d'utilisation et règles de bonus.", reward: 150 },
@@ -345,12 +340,13 @@
       return Number(n || 0).toLocaleString("fr-FR") + " FCFA";
     }
 
-    function switchTab(tabName, btnEl) {
+    function switchTab(tabName) {
       ["accueil", "gagner", "top", "inviter", "retrait"].forEach(t => {
         document.getElementById("tab-" + t).classList.toggle("hidden", t !== tabName);
       });
-      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
-      if (btnEl) btnEl.classList.add("active");
+      document.querySelectorAll(".nav-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.tab === tabName);
+      });
       if (tabName === "top") loadLeaderboard();
     }
 
@@ -360,8 +356,8 @@
     }
 
     async function initApp() {
-      const { data: { session } } = await supabaseClient.auth.getSession();
-      if (!session) {
+      const { data: { session }, error: sessErr } = await supabaseClient.auth.getSession();
+      if (sessErr || !session) {
         window.location.href = "index.html";
         return;
       }
@@ -374,7 +370,8 @@
         .single();
 
       if (error || !profil) {
-        document.getElementById("welcomeUser").textContent = "Profil en cours de synchronisation...";
+        document.getElementById("welcomeUser").textContent =
+          "Profil non chargé : " + (error ? error.message : "fiche introuvable");
         return;
       }
 
@@ -411,22 +408,36 @@
         const isDone = completedTaskIds.has(task.id);
         const div = document.createElement("div");
         div.className = "task-item";
-        div.innerHTML = `
-          <div>
-            <div class="task-title">${task.title}</div>
-            <div class="task-desc">${task.desc}</div>
-            <div class="task-reward">+${formatCFA(task.reward)}</div>
-          </div>
-          <button class="btn ${isDone ? "btn-done" : ""}" ${isDone ? "disabled" : ""} onclick="claimTask('${task.id}', ${task.reward}, '${task.title.replace(/'/g, "\\'")}')">
-            ${isDone ? "Validée ✓" : "Réclamer"}
-          </button>
+
+        const info = document.createElement("div");
+        info.innerHTML = `
+          <div class="task-title">${task.title}</div>
+          <div class="task-desc">${task.desc}</div>
+          <div class="task-reward">+${formatCFA(task.reward)}</div>
         `;
+
+        const btn = document.createElement("button");
+        btn.className = `btn ${isDone ? "btn-done" : ""}`;
+        btn.disabled = isDone;
+        btn.textContent = isDone ? "Validée ✓" : "Réclamer";
+        if (!isDone) {
+          btn.addEventListener("click", () => claimTask(task.id, task.reward, task.title, btn));
+        }
+
+        div.appendChild(info);
+        div.appendChild(btn);
         container.appendChild(div);
       });
     }
 
-    async function claimTask(taskId, reward, title) {
+    async function claimTask(taskId, reward, title, btnEl) {
       const fb = document.getElementById("taskFeedback");
+      if (!currentUser || !currentProfile) {
+        fb.textContent = "Erreur : profil non chargé, actualisez la page.";
+        return;
+      }
+
+      if (btnEl) btnEl.disabled = true;
       fb.textContent = "Validation en cours...";
 
       const { error: insertTaskErr } = await supabaseClient
@@ -434,6 +445,7 @@
         .insert([{ user_id: currentUser.id, tache_id: taskId, recompense_cfa: reward }]);
 
       if (insertTaskErr) {
+        if (btnEl) btnEl.disabled = false;
         fb.textContent = "Impossible de valider : " + insertTaskErr.message;
         return;
       }
@@ -447,6 +459,7 @@
         .eq("id", currentUser.id);
 
       if (updErr) {
+        if (btnEl) btnEl.disabled = false;
         fb.textContent = "Erreur mise à jour solde : " + updErr.message;
         return;
       }
@@ -519,9 +532,17 @@
 
     function copyRefLink() {
       const txt = document.getElementById("refLinkBox").textContent;
-      navigator.clipboard?.writeText(txt);
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(txt).catch(() => {});
+      }
       document.getElementById("refFeedback").textContent = "Lien d'invitation copié !";
     }
+
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+    document.getElementById("btnLogout").addEventListener("click", logout);
+    document.getElementById("btnCopyRef").addEventListener("click", copyRefLink);
 
     document.getElementById("withdrawForm").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -532,31 +553,9 @@
       const numero = document.getElementById("wNumero").value.trim();
       const montant = Number(document.getElementById("wMontant").value);
 
+      if (!currentUser || !currentProfile) {
+        fb.textContent = "Erreur : profil non chargé, actualisez la page.";
+        return;
+      }
       if (montant < 1000) {
-        fb.textContent = "Le retrait minimum est de 1 000 FCFA.";
-        return;
-      }
-      if (montant > Number(currentProfile.solde_cfa)) {
-        fb.textContent = "Solde insuffisant pour ce retrait.";
-        return;
-      }
-
-      btn.disabled = true;
-      fb.textContent = "Envoi de la demande...";
-
-      const { error: wErr } = await supabaseClient.from("retraits").insert([{
-        user_id: currentUser.id,
-        pays,
-        operateur,
-        numero_mobile_money: numero,
-        montant_cfa: montant,
-        statut: "en_attente"
-      }]);
-
-      if (wErr) {
-        fb.textContent = "Erreur retrait : " + wErr.message;
-        btn.disabled = false;
-        return;
-      }
-
-      const newS
+        fb.textContent = "Le retrait minimu
