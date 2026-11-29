@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IZIANO - Espace Membre</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg-main: #060d18;
+      --bg-card: #0f1c2e;
+      --bg-card-2: #13243b;
+      --border: #1e3352;
+      --primary: #0ea5e9;
+      --primary-dark: #0284c7;
+      --cyan: #38bdf8;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --text: #ffffff;
+      --muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      background: var(--bg-main);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 84px;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(6, 13, 24, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 1.2rem; color: var(--cyan); }
+    .brand-badge {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      display: grid; place-items: center; color: #fff; font-size: 1rem;
+    }
+    .btn-logout {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    .wrap { max-width: 480px; margin: 0 auto; padding: 16px; }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .wallet-card {
+      background: linear-gradient(135deg, #0c2744, #071526);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .wallet-label { font-size: 0.85rem; color: var(--cyan); font-weight: 600; }
+    .wallet-amount { font-size: 2rem; font-weight: 900; margin: 6px 0; color: #fff; }
+    .wallet-sub { font-size: 0.82rem; color: var(--muted); }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .stat-box {
+      background: rgba(15, 28, 46, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+    }
+    .stat-box small { color: var(--muted); font-size: 0.78rem; display: block; }
+    .stat-box strong { font-size: 1.05rem; color: var(--cyan); margin-top: 4px; display: block; }
+
+    h2 { font-size: 1.15rem; margin-bottom: 10px; }
+    .task-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg-card-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .task-title { font-weight: 700; font-size: 0.94rem; }
+    .task-desc { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+    .task-reward { color: var(--cyan); font-weight: 800; font-size: 0.86rem; margin-top: 4px; }
+
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-weight: 700;
+      font-size: 0.86rem;
+      cursor: pointer;
+      color: #fff;
+      background: linear-gradient(90deg, var(--primary), var(--primary-dark));
+      white-space: nowrap;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-done { background: #1e293b; color: #94a3b8; }
+    .btn-full { width: 100%; padding: 14px; font-size: 0.96rem; border-radius: 14px; }
+
+    .field { margin-bottom: 12px; }
+    label { display: block; font-size: 0.84rem; color: #e2e8f0; margin-bottom: 5px; font-weight: 600; }
+    input, select {
+      width: 100%;
+      background: var(--bg-card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      color: #fff;
+      font-size: 0.92rem;
+      outline: none;
+    }
+    select option { background: #0f1c2e; color: #fff; }
+
+    .leader-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--bg-card-2);
+      margin-bottom: 8px;
+      border: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
+    .rank { font-weight: 900; color: var(--cyan); margin-right: 8px; }
+
+    .ref-box {
+      background: var(--bg-card-2);
+      border: 1px dashed var(--cyan);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 0.85rem;
+      word-break: break-all;
+      color: var(--cyan);
+      margin: 10px 0;
+    }
+
+    .tx-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.85rem;
+    }
+    .tx-row:last-child { border-bottom: none; }
+    .plus { color: var(--success); font-weight: 700; }
+    .minus { color: var(--warning); font-weight: 700; }
+
+    .feedback { margin-top: 10px; font-size: 0.86rem; color: var(--cyan); min-height: 20px; }
+    .hidden { display: none; }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: #091322;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      padding: 6px 4px;
+      z-index: 30;
+    }
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 6px 2px;
+      cursor: pointer;
+    }
+    .nav-btn.active { color: var(--cyan); }
+    .nav-btn span.ico { font-size: 1.15rem; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">💎</div>
+      <span>IZIANO</span>
+    </div>
+    <button class="btn-logout" onclick="logout()">Déconnexion</button>
+  </header>
+
+  <main class="wrap">
+    <!-- ONGLET 1 : ACCUEIL -->
+    <section id="tab-accueil">
+      <div class="card wallet-card">
+        <div class="wallet-label">SOLDE DISPONIBLE</div>
+        <div class="wallet-amount" id="soldeDisplay">0 FCFA</div>
+        <div class="wallet-sub" id="welcomeUser">Bienvenue sur IZIANO</div>
+        <div class="grid-2">
+          <div class="stat-box">
+            <small>Total gagné</small>
+            <strong id="totalGagneDisplay">0 FCFA</strong>
+          </div>
+          <div class="stat-box">
+            <small>Code parrainage</small>
+            <strong id="monCodeDisplay">---</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Historique récent</h2>
+        <div id="txList"><p style="color:var(--muted);font-size:0.86rem;">Chargement...</p></div>
+      </div>
+    </section>
+
+    <!-- ONGLET 2 : GAGNER -->
+    <section id="tab-gagner" class="hidden">
+      <div class="card">
+        <h2>Micro-tâches du jour</h2>
+        <p style="color:var(--muted);font-size:0.84rem;margin-bottom:14px;">
+          Validez vos missions pour créditer immédiatement votre solde en FCFA.
+        </p>
+        <div id="tasksContainer"></div>
+        <div class="feedback" id="taskFeedback"></div>
+      </div>
+    </section>
+
+    <!-- ONGLET 3 : TOP -->
+    <section id="tab-top" class="hidden">
+      <div class="card">
+        <h2>Classement Top Membres 🏆</h2>
+        <p style="color:var(--muted);font-size:0.84rem;margin-bottom:12px;">
+          Les membres les plus actifs sur IZIANO.
+        </p>
+        <div id="topList">Chargement du classement...</div>
+      </div>
+    </section>
+
+    <!-- ONGLET 4 : INVITER -->
+    <section id="tab-inviter" class="hidden">
+      <div class="card">
+        <h2>Inviter & Gagner 🎁</h2>
+        <p style="color:var(--muted);font-size:0.86rem;line-height:1.45;">
+          Partagez votre lien ou votre code d'invitation avec vos amis. Chaque inscription avec votre code renforce votre communauté IZIANO.
+        </p>
+        <div class="ref-box" id="refLinkBox">Chargement du lien...</div>
+        <button class="btn btn-full" onclick="copyRefLink()">Copier mon lien d'invitation</button>
+        <div class="feedback" id="refFeedback"></div>
+      </div>
+    </section>
+
+    <!-- ONGLET 5 : RETRAIT -->
+    <section id="tab-retrait" class="hidden">
+      <div class="card">
+        <h2>Retrait Mobile Money 💸</h2>
+        <p style="color:var(--muted);font-size:0.84rem;margin-bottom:14px;">
+          Minimum de retrait : <strong>1 000 FCFA</strong>.
+        </p>
+        <form id="withdrawForm">
+          <div class="field">
+            <label for="wPays">Pays</label>
+            <select id="wPays" required>
+              <option value="Niger">🇳🇪 Niger</option>
+              <option value="Côte d'Ivoire">🇨🇮 Côte d'Ivoire</option>
+              <option value="Mali">🇲🇱 Mali</option>
+              <option value="Sénégal">🇸🇳 Sénégal</option>
+              <option value="Burkina Faso">🇧🇫 Burkina Faso</option>
+              <option value="Bénin">🇧🇯 Bénin</option>
+              <option value="Togo">🇹🇬 Togo</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="wOperateur">Opérateur Mobile Money</label>
+            <select id="wOperateur" required>
+              <option value="Airtel Money">Airtel Money</option>
+              <option value="Orange Money">Orange Money</option>
+              <option value="Moov Money">Moov Money</option>
+              <option value="Wave">Wave</option>
+              <option value="MTN MoMo">MTN MoMo</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="wNumero">Numéro Mobile Money</label>
+            <input id="wNumero" type="tel" placeholder="Ex. +227 90 00 00 00" required />
+          </div>
+          <div class="field">
+            <label for="wMontant">Montant à retirer (FCFA)</label>
+            <input id="wMontant" type="number" min="1000" step="100" placeholder="1000" required />
+          </div>
+          <button type="submit" class="btn btn-full" id="btnWithdraw">Demander le retrait</button>
+          <div class="feedback" id="withdrawFeedback"></div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="accueil" onclick="switchTab('accueil', this)">
+      <span class="ico">🏠</span><span>Accueil</span>
+    </button>
+    <button class="nav-btn" data-tab="gagner" onclick="switchTab('gagner', this)">
+      <span class="ico">⚡</span><span>Gagner</span>
+    </button>
+    <button class="nav-btn" data-tab="top" onclick="switchTab('top', this)">
+      <span class="ico">🏆</span><span>Top</span>
+    </button>
+    <button class="nav-btn" data-tab="inviter" onclick="switchTab('inviter', this)">
+      <span class="ico">🤝</span><span>Inviter</span>
+    </button>
+    <button class="nav-btn" data-tab="retrait" onclick="switchTab('retrait', this)">
+      <span class="ico">💳</span><span>Retrait</span>
+    </button>
+  </nav>
+
+  <script>
+    const SUPABASE_URL = "https://bjgaimlgmyzwnsbzqhaf.supabase.co";
+    const SUPABASE_KEY = "Sb_publishable_19754B462wTae2SpN72ftQ_iV12nFIx";
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const TASKS = [
+      { id: "task_1", title: "Découvrir l'offre IZIANO", desc: "Consultez les conditions d'utilisation et règles de bonus.", reward: 150 },
+      { id: "task_2", title: "Vérifier son profil Mobile Money", desc: "Confirmez que votre numéro est actif pour vos retraits.", reward: 200 },
+      { id: "task_3", title: "Partager IZIANO à un ami", desc: "Préparez votre lien d'invitation pour inviter un proche.", reward: 250 }
+    ];
+
+    let currentUser = null;
+    let currentProfile = null;
+    let completedTaskIds = new Set();
+
+    function formatCFA(n) {
+      return Number(n || 0).toLocaleString("fr-FR") + " FCFA";
+    }
+
+    function switchTab(tabName, btnEl) {
+      ["accueil", "gagner", "top", "inviter", "retrait"].forEach(t => {
+        document.getElementById("tab-" + t).classList.toggle("hidden", t !== tabName);
+      });
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      if (btnEl) btnEl.classList.add("active");
+      if (tabName === "top") loadLeaderboard();
+    }
+
+    async function logout() {
+      await supabaseClient.auth.signOut();
+      window.location.href = "index.html";
+    }
+
+    async function initApp() {
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (!session) {
+        window.location.href = "index.html";
+        return;
+      }
+      currentUser = session.user;
+
+      const { data: profil, error } = await supabaseClient
+        .from("profils")
+        .select("*")
+        .eq("id", currentUser.id)
+        .single();
+
+      if (error || !profil) {
+        document.getElementById("welcomeUser").textContent = "Profil en cours de synchronisation...";
+        return;
+      }
+
+      currentProfile = profil;
+      renderProfile();
+      await Promise.all([loadTasks(), loadTransactions()]);
+    }
+
+    function renderProfile() {
+      document.getElementById("soldeDisplay").textContent = formatCFA(currentProfile.solde_cfa);
+      document.getElementById("totalGagneDisplay").textContent = formatCFA(currentProfile.total_gagne_cfa);
+      document.getElementById("monCodeDisplay").textContent = currentProfile.code_parrainage;
+      document.getElementById("welcomeUser").textContent =
+        `Bonjour ${currentProfile.nom_complet} • ${currentProfile.pays}`;
+      document.getElementById("wPays").value = currentProfile.pays || "Niger";
+      document.getElementById("wNumero").value = currentProfile.telephone || "";
+
+      const baseUrl = window.location.origin + window.location.pathname.replace(/app\.html$/, "");
+      const refUrl = `${baseUrl}index.html?ref=${encodeURIComponent(currentProfile.code_parrainage)}`;
+      document.getElementById("refLinkBox").textContent = refUrl;
+    }
+
+    async function loadTasks() {
+      const { data: done } = await supabaseClient
+        .from("taches_completees")
+        .select("tache_id")
+        .eq("user_id", currentUser.id);
+
+      completedTaskIds = new Set((done || []).map(d => d.tache_id));
+      const container = document.getElementById("tasksContainer");
+      container.innerHTML = "";
+
+      TASKS.forEach(task => {
+        const isDone = completedTaskIds.has(task.id);
+        const div = document.createElement("div");
+        div.className = "task-item";
+        div.innerHTML = `
+          <div>
+            <div class="task-title">${task.title}</div>
+            <div class="task-desc">${task.desc}</div>
+            <div class="task-reward">+${formatCFA(task.reward)}</div>
+          </div>
+          <button class="btn ${isDone ? "btn-done" : ""}" ${isDone ? "disabled" : ""} onclick="claimTask('${task.id}', ${task.reward}, '${task.title.replace(/'/g, "\\'")}')">
+            ${isDone ? "Validée ✓" : "Réclamer"}
+          </button>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    async function claimTask(taskId, reward, title) {
+      const fb = document.getElementById("taskFeedback");
+      fb.textContent = "Validation en cours...";
+
+      const { error: insertTaskErr } = await supabaseClient
+        .from("taches_completees")
+        .insert([{ user_id: currentUser.id, tache_id: taskId, recompense_cfa: reward }]);
+
+      if (insertTaskErr) {
+        fb.textContent = "Impossible de valider : " + insertTaskErr.message;
+        return;
+      }
+
+      const newSolde = Number(currentProfile.solde_cfa) + Number(reward);
+      const newTotal = Number(currentProfile.total_gagne_cfa) + Number(reward);
+
+      const { error: updErr } = await supabaseClient
+        .from("profils")
+        .update({ solde_cfa: newSolde, total_gagne_cfa: newTotal })
+        .eq("id", currentUser.id);
+
+      if (updErr) {
+        fb.textContent = "Erreur mise à jour solde : " + updErr.message;
+        return;
+      }
+
+      await supabaseClient.from("transactions").insert([{
+        user_id: currentUser.id,
+        type: "tache",
+        montant_cfa: reward,
+        statut: "valide",
+        details: title
+      }]);
+
+      currentProfile.solde_cfa = newSolde;
+      currentProfile.total_gagne_cfa = newTotal;
+      renderProfile();
+      await Promise.all([loadTasks(), loadTransactions()]);
+      fb.textContent = `Bravo ! +${formatCFA(reward)} ajoutés à votre solde.`;
+    }
+
+    async function loadTransactions() {
+      const { data: txs } = await supabaseClient
+        .from("transactions")
+        .select("*")
+        .eq("user_id", currentUser.id)
+        .order("cree_le", { ascending: false })
+        .limit(10);
+
+      const box = document.getElementById("txList");
+      if (!txs || txs.length === 0) {
+        box.innerHTML = `<p style="color:var(--muted);font-size:0.86rem;">Aucune transaction pour le moment.</p>`;
+        return;
+      }
+
+      box.innerHTML = txs.map(t => {
+        const isMinus = t.type === "retrait";
+        return `
+          <div class="tx-row">
+            <div>
+              <div style="font-weight:600;">${t.details || t.type}</div>
+              <small style="color:var(--muted);">${t.statut}</small>
+            </div>
+            <div class="${isMinus ? "minus" : "plus"}">
+              ${isMinus ? "-" : "+"}${formatCFA(t.montant_cfa)}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function loadLeaderboard() {
+      const { data: leaders } = await supabaseClient
+        .from("profils")
+        .select("nom_complet, pays, total_gagne_cfa")
+        .order("total_gagne_cfa", { ascending: false })
+        .limit(10);
+
+      const box = document.getElementById("topList");
+      if (!leaders || leaders.length === 0) {
+        box.innerHTML = `<p style="color:var(--muted);font-size:0.86rem;">Aucun membre classé pour l'instant.</p>`;
+        return;
+      }
+
+      box.innerHTML = leaders.map((m, idx) => `
+        <div class="leader-row">
+          <div><span class="rank">#${idx + 1}</span> <strong>${m.nom_complet}</strong> <small style="color:var(--muted);">(${m.pays})</small></div>
+          <strong style="color:var(--cyan);">${formatCFA(m.total_gagne_cfa)}</strong>
+        </div>
+      `).join("");
+    }
+
+    function copyRefLink() {
+      const txt = document.getElementById("refLinkBox").textContent;
+      navigator.clipboard?.writeText(txt);
+      document.getElementById("refFeedback").textContent = "Lien d'invitation copié !";
+    }
+
+    document.getElementById("withdrawForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fb = document.getElementById("withdrawFeedback");
+      const btn = document.getElementById("btnWithdraw");
+      const pays = document.getElementById("wPays").value;
+      const operateur = document.getElementById("wOperateur").value;
+      const numero = document.getElementById("wNumero").value.trim();
+      const montant = Number(document.getElementById("wMontant").value);
+
+      if (montant < 1000) {
+        fb.textContent = "Le retrait minimum est de 1 000 FCFA.";
+        return;
+      }
+      if (montant > Number(currentProfile.solde_cfa)) {
+        fb.textContent = "Solde insuffisant pour ce retrait.";
+        return;
+      }
+
+      btn.disabled = true;
+      fb.textContent = "Envoi de la demande...";
+
+      const { error: wErr } = await supabaseClient.from("retraits").insert([{
+        user_id: currentUser.id,
+        pays,
+        operateur,
+        numero_mobile_money: numero,
+        montant_cfa: montant,
+        statut: "en_attente"
+      }]);
+
+      if (wErr) {
+        fb.textContent = "Erreur retrait : " + wErr.message;
+        btn.disabled = false;
+        return;
+      }
+
+      const newS
