@@ -268,7 +268,7 @@
 
   function initApp() {
     if (!supabaseClient) {
-      setTextIfExists("profileStatus", "SDK Supabase non chargé. Vérifiez la balise script CDN.");
+      setTextIfExists("profileStatus", "SDK Supabase non chargé.");
       setTextIfExists("txList", "Erreur de chargement.");
       return;
     }
@@ -297,8 +297,6 @@
     supabaseClient.auth.onAuthStateChange(async (event, session) => {
       if (session && session.user) {
         await startWithUser(session.user);
-      } else if (event === "SIGNED_OUT") {
-        window.location.href = "index.html";
       }
     });
 
@@ -313,12 +311,13 @@
         if (retryData?.session?.user) {
           await startWithUser(retryData.session.user);
         } else {
-          window.location.href = "index.html";
+          setTextIfExists("profileStatus", "Aucune session active trouvée sur app.html");
+          setTextIfExists("txList", "Connectez-vous d'abord sur index.html");
         }
-      }, 800);
+      }, 1000);
     });
   }
 
   document.addEventListener("DOMContentLoaded", initApp);
-      </script>
-      
+    </script>
+    
