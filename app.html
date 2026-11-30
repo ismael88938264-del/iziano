@@ -266,7 +266,7 @@
     window.location.href = "index.html";
   }
 
-  async function initApp() {
+  function initApp() {
     if (!supabaseClient) {
       setTextIfExists("profileStatus", "SDK Supabase non chargé. Vérifiez la balise script CDN.");
       setTextIfExists("txList", "Erreur de chargement.");
@@ -282,19 +282,43 @@
     const logoutBtn = document.getElementById("logoutBtn");
     if (logoutBtn) logoutBtn.addEventListener("click", handleLogout);
 
-    const { data: sessionData, error: sessionErr } = await supabaseClient.auth.getSession();
-    if (sessionErr || !sessionData?.session?.user) {
-      window.location.href = "index.html";
-      return;
-    }
-
-    currentUser = sessionData.session.user;
     switchTab("accueil");
 
-    await loadProfile();
-    await Promise.all([loadTasks(), loadTransactions(), loadLeaderboard()]);
+    let initialized = false;
+
+    async function startWithUser(user) {
+      if (!user || initialized) return;
+      initialized = true;
+      currentUser = user;
+      await loadProfile();
+      await Promise.all([loadTasks(), loadTransactions(), loadLeaderboard()]);
+    }
+
+    supabaseClient.auth.onAuthStateChange(async (event, session) => {
+      if (session && session.user) {
+        await startWithUser(session.user);
+      } else if (event === "SIGNED_OUT") {
+        window.location.href = "index.html";
+      }
+    });
+
+    supabaseClient.auth.getSession().then(async ({ data, error }) => {
+      if (!error && data?.session?.user) {
+        await startWithUser(data.session.user);
+        return;
+      }
+      setTimeout(async () => {
+        if (initialized) return;
+        const { data: retryData } = await supabaseClient.auth.getSession();
+        if (retryData?.session?.user) {
+          await startWithUser(retryData.session.user);
+        } else {
+          window.location.href = "index.html";
+        }
+      }, 800);
+    });
   }
 
   document.addEventListener("DOMContentLoaded", initApp);
-  </script>
-  
+      </script>
+      
